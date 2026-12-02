@@ -22,8 +22,8 @@ struct
     in
     {
       user_agent_header = "AWS_Lambda_OCaml/0.1";
-      next_invocation_endpoint = Base.Printf.sprintf "%s/%s" endpoint_url "invocation/next";
-      handler_result_endpoint = Base.Printf.sprintf "%s/%s" endpoint_url "invocation/";
+      next_invocation_endpoint = Base.Printf.sprintf "%s/invocation/next" endpoint_url;
+      handler_result_endpoint = Base.Printf.sprintf "%s/invocation/" endpoint_url;
     }
 
   let request_next_invocation rt =
@@ -82,8 +82,7 @@ struct
     let rt = build_lambda_runtime () in
     while true do 
       let next_invocation = request_next_invocation rt in
-      let req_id = get_request_id next_invocation.Ezcurl.headers
-      in
+      let req_id = get_request_id next_invocation.Ezcurl.headers in
       let outcome =
         try 
           let context = Context.create_context next_invocation in
@@ -96,4 +95,5 @@ struct
       in
       ignore(report_invocation_outcome rt outcome req_id)
     done
+
 end 
