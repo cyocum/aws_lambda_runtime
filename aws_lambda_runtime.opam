@@ -9,6 +9,10 @@ depends: [
   "ocaml"
   "ezcurl"
   "base"
+  "cohttp"
+  "cohttp-eio"
+  "http"
+  "eio_main"
   "odoc" {with-doc}
 ]
 build: [

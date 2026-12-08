@@ -5,12 +5,14 @@ type t = {
   cognito_identity : string option;
   function_arn : string;
   deadline : int64;
+  switch : Eio.Switch.t;
+  clock : float Eio.Time.clock_ty Eio.Resource.t;
 }
 
-let create_context context_payload =
+let create_context context_payload sw env =
   let headers_hash =
     let normalised_headers =
-      Base.List.map context_payload.Ezcurl_core.headers ~f:(fun (k, v) ->
+      Base.List.map (Http.Header.to_list context_payload) ~f:(fun (k, v) ->
           (Base.String.lowercase k, v))
     in
       match Base.Hashtbl.of_alist
@@ -33,4 +35,8 @@ let create_context context_payload =
         Base.Int64.of_string
           (Base.Hashtbl.find_exn headers_hash
              "lambda-runtime-deadline-ms");
+      
+      switch = sw;
+      clock = Eio.Stdenv.clock env;
     }
+  

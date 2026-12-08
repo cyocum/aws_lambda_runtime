@@ -13,4 +13,4 @@
 (package
  (name aws_lambda_runtime)
  (synopsis "A runtime for the AWS Lambda ecosystem for OCaml")
- (depends ocaml ezcurl base))
+ (depends ocaml ezcurl base cohttp cohttp-eio http eio_main))

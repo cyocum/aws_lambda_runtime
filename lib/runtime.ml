@@ -7,8 +7,8 @@ module Make(Handler : Handler.S) : S =
 struct
   type t = {
     user_agent_header : string;
-    next_invocation_endpoint : string;
-    handler_result_endpoint : string;
+    next_invocation_endpoint : Uri.t;
+    handler_result_endpoint : Uri.t;
   }
 
   exception AWSLambdaRuntimeApiMissing
@@ -21,20 +21,18 @@ struct
         raise AWSLambdaRuntimeApiMissing
     in
     {
-      user_agent_header = "AWS_Lambda_OCaml/0.1";
-      next_invocation_endpoint = Base.Printf.sprintf "%s/invocation/next" endpoint_url;
-      handler_result_endpoint = Base.Printf.sprintf "%s/invocation/" endpoint_url;
+      user_agent_header = "AWS_Lambda_OCaml/0.2";
+      next_invocation_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/next" endpoint_url);
+      handler_result_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/" endpoint_url);
     }
 
-  let request_next_invocation rt =
-    let next_invocation_payload = Ezcurl.get
-        ~headers:[("User-Agent", rt.user_agent_header)]
-        ~url:rt.next_invocation_endpoint () in
-    match next_invocation_payload with
-    | Ok c -> c
-    | Error (_, s) -> failwith s
-
-  let report_invocation_outcome rt outcome request_id =
+  let request_next_invocation rt client runtime_sw =
+    let headers = Http.Header.init_with "User-Agent" rt.user_agent_header in
+    let resp, body = Cohttp_eio.Client.get client ~sw:runtime_sw ~headers rt.next_invocation_endpoint in 
+    let raw_body = Eio.Buf_read.(parse_exn take_all ~max_size:Stdlib.max_int) body in
+    (resp, raw_body)
+    
+  let report_invocation_outcome rt client outcome context =
     let path, payload, content_type =
       match outcome with
       | Ok handler_output ->
@@ -55,45 +53,56 @@ struct
         in
         ("/error", json_error, "application/json")
     in
-    let url = rt.handler_result_endpoint ^ request_id ^ path in
-    let headers =
+    let url = (Uri.of_string ((Uri.to_string rt.handler_result_endpoint) ^ (context.Context.request_id) ^ path)) in
+    let headers = Http.Header.of_list 
       [
         ("content-type", content_type);
         ("content-length", string_of_int (Base.String.length payload));
         ("User-Agent", rt.user_agent_header);
       ]
     in
-    let post_outcome =
-      Ezcurl.post ~headers ~url ~content:(`String payload) ~params:[] ()
+    let response, _ =
+      Cohttp_eio.Client.post ~sw:context.Context.switch ~body:(Cohttp_eio.Body.of_string payload) ~headers client url 
     in
-    match post_outcome with
-    | Ok _ -> true
-    | Error _ -> false
+    match Cohttp.Response.status response with
+    | `OK | `Accepted -> true
+    | _ ->
+      false
+    
+  let poll_loop runtime_sw client env rt =
+        while true do 
+          let response, body = request_next_invocation rt client runtime_sw in
+          match Cohttp.Response.status response with
+          | `OK | `Accepted -> 
+            Eio.Switch.run (fun handler_sw -> 
+                let context = Context.create_context (Http.Response.headers response) handler_sw env in
+                let outcome =
+                  try 
 
-  let get_request_id headers =
-    match Base.List.Assoc.find
-            headers
-            "lambda-runtime-aws-request-id"
-            ~equal:Base.String.Caseless.equal with
-    | Some id -> id
-    | None -> "unknown-request-id"
+                    let handler_input = Handler.input_of_string body in
+                    let handler_output = Handler.handle_request context handler_input in
+                    Ok handler_output
+                  with
+                  | exn ->
+                    Error (Base.Exn.to_string exn)
+                in
+                ignore(report_invocation_outcome rt client outcome context)
+              )
+          | status ->
+            failwith (Printf.sprintf "Get next invocation failed with status %s"
+                        (Cohttp.Code.string_of_status status)
+                     )
+              
+        done
 
+  
   let invoke_handler () =
     let rt = build_lambda_runtime () in
-    while true do 
-      let next_invocation = request_next_invocation rt in
-      let req_id = get_request_id next_invocation.Ezcurl.headers in
-      let outcome =
-        try 
-          let context = Context.create_context next_invocation in
-          let handler_input = Handler.input_of_string next_invocation.Ezcurl.body in
-          let handler_output = Handler.handle_request context handler_input in
-          Ok handler_output
-        with
-        | exn ->
-          Error (Base.Exn.to_string exn)
-      in
-      ignore(report_invocation_outcome rt outcome req_id)
-    done
+    Eio_main.run (fun env ->
+        Eio.Switch.run (fun runtime_sw ->
+            let client = Cohttp_eio.Client.make ~https:None (Eio.Stdenv.net env) in
+            poll_loop runtime_sw client env rt
+          )
 
+      )
 end 
