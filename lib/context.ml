@@ -1,6 +1,6 @@
 type t = {
   request_id : string;
-  xray_trace_id : string;
+  xray_trace_id : string option;
   client_context : string option;
   cognito_identity : string option;
   function_arn : string;
@@ -26,7 +26,7 @@ let create_context context_payload sw env =
     (* Amazon provided information *)
     request_id =
       Base.Hashtbl.find_exn headers_hash "lambda-runtime-aws-request-id";
-    xray_trace_id = Base.Hashtbl.find_exn headers_hash "lambda-runtime-trace-id";
+    xray_trace_id = Base.Hashtbl.find headers_hash "lambda-runtime-trace-id";
     client_context =
       Base.Hashtbl.find headers_hash "lambda-runtime-client-context";
     cognito_identity =
