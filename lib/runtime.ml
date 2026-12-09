@@ -32,7 +32,7 @@ struct
     let raw_body = Eio.Buf_read.(parse_exn take_all ~max_size:Stdlib.max_int) body in
     (resp, raw_body)
     
-  let report_invocation_outcome rt client outcome context =
+  let report_invocation_outcome rt client outcome req_id runtime_sw =
     let path, payload, content_type =
       match outcome with
       | Ok handler_output ->
@@ -53,7 +53,7 @@ struct
         in
         ("/error", json_error, "application/json")
     in
-    let url = (Uri.of_string ((Uri.to_string rt.handler_result_endpoint) ^ (context.Context.request_id) ^ path)) in
+    let url = (Uri.of_string ((Uri.to_string rt.handler_result_endpoint) ^ (req_id) ^ path)) in
     let headers = Http.Header.of_list 
       [
         ("content-type", content_type);
@@ -62,7 +62,7 @@ struct
       ]
     in
     let response, _ =
-      Cohttp_eio.Client.post ~sw:context.Context.switch ~body:(Cohttp_eio.Body.of_string payload) ~headers client url 
+      Cohttp_eio.Client.post ~sw:runtime_sw ~body:(Cohttp_eio.Body.of_string payload) ~headers client url 
     in
     match Cohttp.Response.status response with
     | `OK | `Accepted -> true
@@ -70,31 +70,27 @@ struct
       false
     
   let poll_loop runtime_sw client env rt =
-        while true do 
-          let response, body = request_next_invocation rt client runtime_sw in
-          match Cohttp.Response.status response with
-          | `OK | `Accepted -> 
-            Eio.Switch.run (fun handler_sw -> 
-                let context = Context.create_context (Http.Response.headers response) handler_sw env in
-                let outcome =
-                  try 
-
-                    let handler_input = Handler.input_of_string body in
-                    let handler_output = Handler.handle_request context handler_input in
-                    Ok handler_output
-                  with
-                  | exn ->
-                    Error (Base.Exn.to_string exn)
-                in
-                ignore(report_invocation_outcome rt client outcome context)
-              )
-          | status ->
-            failwith (Printf.sprintf "Get next invocation failed with status %s"
-                        (Cohttp.Code.string_of_status status)
-                     )
-              
-        done
-
+    while true do 
+      let response, body = request_next_invocation rt client runtime_sw in
+      match Cohttp.Response.status response with
+      | `OK | `Accepted -> 
+        Eio.Switch.run (fun handler_sw -> 
+            let context = Context.create_context (Http.Response.headers response) handler_sw env in
+            let outcome =
+              try 
+                let handler_input = Handler.input_of_string body in
+                let handler_output = Handler.handle_request context handler_input in
+                Ok handler_output
+              with
+              | exn ->
+                Error (Base.Exn.to_string exn)
+            in
+            ignore(report_invocation_outcome rt client outcome context.Context.request_id runtime_sw)
+          )
+      | status ->
+        failwith (Printf.sprintf "Get next invocation failed with status %s"
+                    (Cohttp.Code.string_of_status status))
+    done
   
   let invoke_handler () =
     let rt = build_lambda_runtime () in
@@ -102,7 +98,5 @@ struct
         Eio.Switch.run (fun runtime_sw ->
             let client = Cohttp_eio.Client.make ~https:None (Eio.Stdenv.net env) in
             poll_loop runtime_sw client env rt
-          )
-
-      )
+          ))
 end 
