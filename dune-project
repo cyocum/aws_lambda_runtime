@@ -6,9 +6,13 @@
 
 (authors "Christina Yocum <christinayocum76@gmail.com")
 
-(maintainers "Christina Yocum <christinayocum76@gmail.com")
+(maintainers "Christina Yocum <christinayocum76@gmail.com>")
 
 (license MIT)
+
+(homepage "https://github.com/cyocum/aws_lambda_runtime")
+
+(bug_reports "https://github.com/cyocum/aws_lambda_runtime/issues")
 
 (package
  (name aws_lambda_runtime)
