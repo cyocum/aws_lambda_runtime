@@ -21,7 +21,7 @@ struct
         raise AWSLambdaRuntimeApiMissing
     in
     {
-      user_agent_header = "AWS_Lambda_OCaml/0.2";
+      user_agent_header = "AWS_Lambda_OCaml/0.3";
       next_invocation_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/next" endpoint_url);
       handler_result_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/" endpoint_url);
     }
