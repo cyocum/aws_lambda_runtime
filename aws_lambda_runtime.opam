@@ -14,7 +14,8 @@ depends: [
   "yojson"
   "cohttp-eio"
   "http"
-  "eio_main"
+  "eio" {>= "1.7"}
+  "eio_main" {>= "1.7"}
   "odoc" {with-doc}
 ]
 build: [
@@ -31,4 +32,5 @@ build: [
     "@doc" {with-doc}
   ]
 ]
+dev-repo: "git+https://github.com/cyocum/aws_lambda_runtime.git"
 x-maintenance-intent: ["(latest)"]
