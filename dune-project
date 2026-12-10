@@ -2,9 +2,11 @@
 
 (name aws_lambda_runtime)
 
+(maintenance_intent "(latest)")
+ 
 (generate_opam_files true)
 
-(authors "Christina Yocum <christinayocum76@gmail.com")
+(authors "Christina Yocum <christinayocum76@gmail.com>")
 
 (maintainers "Christina Yocum <christinayocum76@gmail.com>")
 

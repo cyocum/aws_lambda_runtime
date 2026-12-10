@@ -2,7 +2,7 @@
 opam-version: "2.0"
 synopsis: "A runtime for the AWS Lambda ecosystem for OCaml"
 maintainer: ["Christina Yocum <christinayocum76@gmail.com>"]
-authors: ["Christina Yocum <christinayocum76@gmail.com"]
+authors: ["Christina Yocum <christinayocum76@gmail.com>"]
 license: "MIT"
 homepage: "https://github.com/cyocum/aws_lambda_runtime"
 bug-reports: "https://github.com/cyocum/aws_lambda_runtime/issues"
