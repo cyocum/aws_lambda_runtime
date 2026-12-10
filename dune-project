@@ -19,4 +19,4 @@
 (package
  (name aws_lambda_runtime)
  (synopsis "A runtime for the AWS Lambda ecosystem for OCaml")
- (depends ocaml base cohttp cohttp-eio http eio_main))
+ (depends ocaml base cohttp yojson cohttp-eio http eio_main))

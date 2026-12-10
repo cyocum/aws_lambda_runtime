@@ -11,6 +11,7 @@ depends: [
   "ocaml"
   "base"
   "cohttp"
+  "yojson"
   "cohttp-eio"
   "http"
   "eio_main"
