@@ -8,9 +8,8 @@ handler. This utilises
 
 Each handler is given it's own `Eio.Switch`, clock, and networking
 environment so that the handler can make its own outbound calls to
-other services if necessary (see
-[Context](https://github.com/cyocum/aws_lambda_runtime/blob/master/lib/context.ml)
-for what is avaliable).
+other services if necessary (see lib/context.ml for what is avaliable in
+the context module).
 
 The Lambda Runtime is deliberately small. It does not provide JSON
 parsing. Although, it does use
