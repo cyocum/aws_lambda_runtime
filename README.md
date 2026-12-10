@@ -22,24 +22,24 @@ error handling and users are encouraged to use that or
 To compile the library, just use dune from the top level directory of
 the project:
 
-```
+```bash
 dune build
 ```
 
-To install into opam locally, quickly:
+To install the library into opam locally:
 
-```
+```bash
 opam install . --working-dir 
 ```
 
-You can use `aws_lambda_runtime` library from your projects.
+Otherwise, you can use opam.
 
 # Example Use 
 
 This is, again very deliberately, a small handler that shows how to
 use the library.
 
-```
+```ocaml
 module Foo = struct
   type input = { foo : string }
   type output = { bar : string; is_success : bool; request : string }
@@ -54,7 +54,6 @@ module Lambda = Aws_lambda_runtime.Runtime.Make (Foo)
 
 let () =
   Lambda.invoke_handler ()
-
 ```
 
 As long as your module matches the
@@ -75,7 +74,7 @@ One thing to keep in mind with this is that you will need to run it in
 a directory above both `aws_lambda_runtime` and your handler
 code. If/When this library appears in opam, that will not be necessary.
 
-```
+```dockerfile
 # Stage 1 build
 FROM public.ecr.aws/lambda/provided:latest AS builder
 ENTRYPOINT [ "/bin/bash", "-lc" ]
