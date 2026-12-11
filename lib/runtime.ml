@@ -1,9 +1,4 @@
-module type S =
-sig
-  val invoke_handler : unit -> unit
-end
-
-module Make(Handler : Handler.S) : S =
+module Make(Handler : Handler.S) : Runtime_intf.S =
 struct
   type t = {
     user_agent_header : string;
@@ -19,7 +14,7 @@ struct
         failwith "AWS_LAMBDA_RUNTIME_API does not exist or is empty!!!"
     in
     {
-      user_agent_header = "AWS_Lambda_OCaml/0.3.1";
+      user_agent_header = "AWS_Lambda_OCaml/0.4";
       next_invocation_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/next" endpoint_url);
       handler_result_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/" endpoint_url);
     }
