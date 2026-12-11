@@ -11,17 +11,15 @@ struct
     handler_result_endpoint : Uri.t;
   }
 
-  exception AWSLambdaRuntimeApiMissing
-
   let build_lambda_runtime () =
     let endpoint_url =
       match Base.Sys.getenv "AWS_LAMBDA_RUNTIME_API" with
       | Some api_url -> Base.Printf.sprintf "http://%s/2018-06-01/runtime" api_url
       | None ->
-        raise AWSLambdaRuntimeApiMissing
+        failwith "AWS_LAMBDA_RUNTIME_API does not exist or is empty!!!"
     in
     {
-      user_agent_header = "AWS_Lambda_OCaml/0.3";
+      user_agent_header = "AWS_Lambda_OCaml/0.3.1";
       next_invocation_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/next" endpoint_url);
       handler_result_endpoint = Uri.of_string (Base.Printf.sprintf "%s/invocation/" endpoint_url);
     }
