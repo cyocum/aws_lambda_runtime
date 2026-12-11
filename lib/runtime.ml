@@ -65,9 +65,10 @@ struct
       Cohttp_eio.Client.post ~sw:runtime_sw ~body:(Cohttp_eio.Body.of_string payload) ~headers client url 
     in
     match Cohttp.Response.status response with
-    | `OK | `Accepted -> true
-    | _ ->
-      false
+    | `OK | `Accepted -> ()
+    | status ->
+      failwith (Printf.sprintf "Get next invocation failed with status %s"
+                    (Cohttp.Code.string_of_status status))
     
   let poll_loop runtime_sw client env rt =
     while true do 
@@ -85,7 +86,7 @@ struct
               | exn ->
                 Error (Base.Exn.to_string exn)
             in
-            ignore(report_invocation_outcome rt client outcome context.Context.request_id runtime_sw)
+            report_invocation_outcome rt client outcome context.Context.request_id runtime_sw
           )
       | status ->
         failwith (Printf.sprintf "Get next invocation failed with status %s"
