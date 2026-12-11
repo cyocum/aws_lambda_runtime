@@ -67,7 +67,7 @@ struct
     match Cohttp.Response.status response with
     | `OK | `Accepted -> ()
     | status ->
-      failwith (Printf.sprintf "Get next invocation failed with status %s"
+      failwith (Printf.sprintf "Get reporting invocation outcome failed with status %s"
                     (Cohttp.Code.string_of_status status))
     
   let poll_loop runtime_sw client env rt =
