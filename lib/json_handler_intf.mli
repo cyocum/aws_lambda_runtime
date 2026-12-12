@@ -5,8 +5,4 @@ sig
   val is_success : t -> bool
 end
 
-module Make(_ : S) :
-  Handler.S with
-  type input = Yojson.Safe.t and type output = Yojson.Safe.t
-
 
