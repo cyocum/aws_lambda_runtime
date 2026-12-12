@@ -1,5 +1,5 @@
 (library
  (public_name aws_lambda_runtime)
  (name aws_lambda_runtime)
- (modules_without_implementation handler runtime_intf)
+ (modules_without_implementation handler runtime_intf json_handler_intf)
  (libraries base yojson cohttp cohttp-eio http eio_main))
